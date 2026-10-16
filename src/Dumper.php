@@ -10,17 +10,17 @@
  *
  * PHP version 8.5
  *
- * @author Philip Michael Raab<philip@cathedral.co.za>
- * @package inanepain\dumper
+ * @author   Philip Michael Raab<philip@cathedral.co.za>
+ * @package  inanepain\dumper
  * @category dumper
  *
- * @license UNLICENSE
- * @license https://unlicense.org/UNLICENSE UNLICENSE
+ * @license  UNLICENSE
+ * @license  https://unlicense.org/UNLICENSE UNLICENSE
  *
  * _version_ $version
  */
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace Inane\Dumper;
 
@@ -46,6 +46,7 @@ use function dirname;
 use function exec;
 use function file;
 use function file_get_contents;
+use function fopen;
 use function function_exists;
 use function fwrite;
 use function getenv;
@@ -71,7 +72,6 @@ use function var_export;
 use const false;
 use const PHP_EOL;
 use const PHP_OS;
-use const STDOUT;
 use const true;
 
 /**
@@ -90,15 +90,16 @@ final class Dumper {
      */
     private static Dumper $instance;
 
+    // @formatter:off
     /**
      * Colour codes for console
      *
-     * @var array<string, string>
      * @since 1.14.0
      *
+     * @var array<string, string>
+     *
      */
-    private static array $consoleColours
-        = [
+    private static array $consoleColours = [
             'reset'   => "\033[0m",     # console default
             'dumper'  => "\033[35m",    # magenta
             'label'   => "\033[36m",    # cyan
@@ -107,6 +108,7 @@ final class Dumper {
             'divider' => "\033[33m",    # yellow
         ];
 
+    // @formatter:on
     /**
      * Enable or Disable Dumper
      *
@@ -125,6 +127,52 @@ final class Dumper {
     public static bool $expanded = false;
 
     /**
+     * Determines the writer instance to be used for output.
+     *  - null: No writer instance is set by default.
+     * It can be dynamically assigned based on the specific requirements of the process.
+     */
+    public static ?string $writer = null;
+
+    /**
+     * An array of writers used for various output streams.
+     *  - 'stdout': Writer for standard output stream.
+     *  - 'stderr': Writer for standard error stream.
+     *  - 'output': Writer for general output.
+     * Each writer can be:
+     *  - An instance of a writer object.
+     *  - null: Indicates that no writer is assigned for the respective stream.
+     */
+    protected array $writers = [
+        'stdout' => null,
+        'stderr' => null,
+        'output' => null,
+    ];
+
+    /**
+     * Gets the output stream writer. Determines the appropriate writer based on the set writer,
+     * the context (CLI or HTTP), and available writers.
+     *  - If a writer is explicitly defined and exists in the available writers, it uses that writer.
+     *  - If no writer is defined but the process is running in CLI mode, it defaults to 'stderr'.
+     *  - Otherwise, it uses the default 'output'.
+     *
+     * The writer stream is opened lazily using `fopen` on the respective stream.
+     *
+     * @return resource The file pointer resource for the selected output stream.
+     *
+     * @throws RuntimeException If the stream cannot be opened or is invalid.
+     */
+    protected mixed $out {
+        get {
+            $writer = 'output';
+            if (self::$writer !== null) {
+                if (!array_key_exists(self::$writer, $this->writers)) self::$writer = null;
+                else $writer = self::$writer;
+            } elseif (self::isCli()) $writer = 'stderr';
+            return $this->writers[$writer] ??= fopen("php://$writer", 'wb');
+        }
+    }
+
+    /**
      * Use php's var_export to generate a dump
      *
      * default: Dumper parses variables itself,
@@ -132,7 +180,8 @@ final class Dumper {
      *  by setting this to `true`
      *
      */
-    public static bool $useVarExport = false;
+    public
+    static bool $useVarExport = false;
 
     /**
      * The maximum depth to parse when dumping data structures.
@@ -141,7 +190,7 @@ final class Dumper {
      *
      * @since version bump
      *
-     * @see ObjectParser
+     * @see   ObjectParser
      *
      * @var int
      */
@@ -170,7 +219,8 @@ final class Dumper {
      *
      * @var Type[]
      */
-    public static array $additionalTypes = [];
+    public static array
+        $additionalTypes = [];
 
     /**
      * Colours used for display
@@ -187,7 +237,8 @@ final class Dumper {
     /**
      * The collected dumps
      */
-    protected static array $dumps = [];
+    protected static array
+        $dumps = [];
 
     /**
      * Checks if Dumper can register/create global functions
@@ -195,9 +246,9 @@ final class Dumper {
      * A wrapper method that returns true if any method is available.
      *  Currently, there is only one **Runkit7**, but I will look into adding more if requested.
      *
-     * @return bool
      * @since 1.12.0
      *
+     * @return bool
      */
     public static function canRegisterFunctions(): bool {
         return static::hasRunkit7();
@@ -206,9 +257,9 @@ final class Dumper {
     /**
      * Checks for runkit7 ext
      *
-     * @return bool
      * @since 1.12.0
      *
+     * @return bool
      */
     protected static function hasRunkit7(): bool {
         return function_exists('runkit7_function_add');
@@ -217,9 +268,9 @@ final class Dumper {
     /**
      * Determines if the current operating system is Windows.
      *
-     * @return bool Returns true if the operating system is Windows, false otherwise.
      * @since 1.17.0
      *
+     * @return bool Returns true if the operating system is Windows, false otherwise.
      */
     private static function isWindows(): bool {
         return strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
@@ -240,9 +291,9 @@ final class Dumper {
      * This method is typically used to determine the width of the output
      * for formatting purposes.
      *
-     * @return int The number of columns available.
      * @since 1.17.0
      *
+     * @return int The number of columns available.
      */
     protected static function columns(): int {
         static $columns;
@@ -256,29 +307,29 @@ final class Dumper {
                 if (self::isWindows()) {
                     // Cater for shells such as Cygwin and Git bash where `mode CON` returns an incorrect value for columns.
                     if (($shell = getenv('SHELL')) && preg_match('/(?:bash|zsh)(?:\.exe)?$/', $shell) && getenv('TERM')) {
-                        $columns = (int) exec('tput cols');
+                        $columns = (int)exec('tput cols');
                     }
 
                     if (!$columns) {
-                        $return_var = - 1;
-                        $output     = [];
+                        $return_var = -1;
+                        $output = [];
                         exec('mode CON', $output, $return_var);
                         if (0 === $return_var && $output) {
                             // Look for second line ending in ": <number>" (searching for "Columns:" will fail on non-English locales).
                             if (preg_match('/:\s*[0-9]+\n[^:]+:\s*([0-9]+)\n/', implode("\n", $output), $matches)) {
-                                $columns = (int) $matches[1];
+                                $columns = (int)$matches[1];
                             }
                         }
                     }
                 } else {
-                    if (!($columns = (int) getenv('COLUMNS'))) {
+                    if (!($columns = (int)getenv('COLUMNS'))) {
                         $size = exec('/usr/bin/env stty size 2>/dev/null');
                         if ('' !== $size && preg_match('/[0-9]+ ([0-9]+)/', $size, $matches)) {
-                            $columns = (int) $matches[1];
+                            $columns = (int)$matches[1];
                         }
                         if (!$columns) {
                             if (getenv('TERM')) {
-                                $columns = (int) exec('/usr/bin/env tput cols 2>/dev/null');
+                                $columns = (int)exec('/usr/bin/env tput cols 2>/dev/null');
                             }
                         }
                     }
@@ -296,12 +347,15 @@ final class Dumper {
     /**
      * Register Dumper as the exception handler
      *
-     * @return void
      * @since 1.15.0
      *
+     * @return void
      */
     public static function setExceptionHandler(): void {
-        @set_exception_handler([__CLASS__, 'dump']);
+        @set_exception_handler([
+            __CLASS__,
+            'dump',
+        ]);
     }
 
     /**
@@ -323,12 +377,13 @@ final class Dumper {
      * using `what`:
      *  $what($something, 'Dumped using shortcut `what`');
      *
-     * @param   null|string  $dumpAlias    [optional] register a global variable shortcut function with name $dumpAlias for `dump`. Shortcut must also be a valid variable/function name.
-     * @param   null|string  $assertAlias  [optional] register a global variable shortcut function with name $assertAlias for `assert`. Shortcut must also be a valid variable/function name.
-     *
-     * @return Dumper
      * @since 1.12.0 dump instruction on installing **runkit7** to enable creation of custom alias functions. Shown when custom alias requested and no runkit7.
      *
+     * @param null|string $assertAlias [optional] register a global variable shortcut function with name $assertAlias for `assert`. Shortcut must also be a valid variable/function name.
+     *
+     * @param null|string $dumpAlias   [optional] register a global variable shortcut function with name $dumpAlias for `dump`. Shortcut must also be a valid variable/function name.
+     *
+     * @return Dumper
      */
     public static function dumper(?string $dumpAlias = null, ?string $assertAlias = null): self {
         if (!isset(self::$instance)) {
@@ -380,7 +435,7 @@ final class Dumper {
     public function __destruct() {
         if (static::$enabled && count(static::$dumps) > 0) {
             ob_start();
-            echo $this->render();
+            fwrite($this->out, $this->render());
             ob_flush();
         }
     }
@@ -390,9 +445,9 @@ final class Dumper {
      * OR
      * Without Args: Write current dumps to page
      *
-     * @param   mixed        $data  item to dump
-     * @param   null|string  $label
-     * @param   array        $options
+     * @param mixed       $data item to dump
+     * @param null|string $label
+     * @param array       $options
      *
      * @return Dumper
      *
@@ -414,9 +469,9 @@ final class Dumper {
      *  - file => "\033[31m", # red
      *  - reset => "\033[33m", # yellow
      *
-     * @return array console colours
      * @since 1.14.0
      *
+     * @return array console colours
      */
     public static function getConsoleColours(): array {
         return static::$consoleColours;
@@ -435,14 +490,14 @@ final class Dumper {
      *  - file => "\033[31m", # red
      *  - reset => "\033[33m", # yellow
      *
-     * @param   false|array  $colours  `false` to disable, `[]` (empty array) for default, or set the colours using array keys provided.
+     * @since 1.14.0
+     *
+     * @param false|array $colours `false` to disable, `[]` (empty array) for default, or set the colours using array keys provided.
      *
      * @return Dumper Dumper instance
      *
-     * @throws RuntimeException
      * @throws ReflectionException
-     * @since 1.14.0
-     *
+     * @throws RuntimeException
      */
     public static function setConsoleColours(false|array $colours = []): static {
         if ($colours === false) {
@@ -456,12 +511,18 @@ final class Dumper {
             ];
         } elseif (count($colours) == 0) {
             static::$consoleColours = [
-                'reset'   => "\033[0m",    # console default
-                'dumper'  => "\033[35m",    # magenta
-                'label'   => "\033[36m",    # cyan
-                'file'    => "\033[97m",    # while
-                'line'    => "\033[31m",    # red
-                'divider' => "\033[33m",    # yellow
+                'reset'   => "\033[0m",
+                # console default
+                'dumper'  => "\033[35m",
+                # magenta
+                'label'   => "\033[36m",
+                # cyan
+                'file'    => "\033[97m",
+                # while
+                'line'    => "\033[31m",
+                # red
+                'divider' => "\033[33m",
+                # yellow
             ];
         } else {
             static::$consoleColours = array_filter($colours, fn($k) => in_array($k, \array_keys(static::$consoleColours)), \ARRAY_FILTER_USE_KEY) + static::$consoleColours;
@@ -479,12 +540,18 @@ final class Dumper {
                 'divider' => '',
             ]
             : $colours + [
-                'reset'   => "\033[0m",    # console default
-                'dumper'  => "\033[35m",    # magenta
-                'label'   => "\033[36m",    # cyan
-                'file'    => "\033[97m",    # while
-                'line'    => "\033[31m",    # red
-                'divider' => "\033[33m",    # yellow
+                'reset'   => "\033[0m",
+                # console default
+                'dumper'  => "\033[35m",
+                # magenta
+                'label'   => "\033[36m",
+                # cyan
+                'file'    => "\033[97m",
+                # while
+                'line'    => "\033[31m",
+                # red
+                'divider' => "\033[33m",
+                # yellow
             ];
 
         return static::dumper();
@@ -509,23 +576,23 @@ final class Dumper {
     /**
      * Prepare the string for writing to page
      *
-     * @return string
      * @since 1.17.0 console divider line stretches to the end of the page
      *
+     * @return string
      */
     protected function render(): string {
         // Check for command line
         if (static::isCli()) {
-            $c = (object) static::$consoleColours;
+            $c = (object)static::$consoleColours;
 
-            $divider       = str_repeat('=', static::columns());
-            $code          = implode("$c->divider$divider$c->reset " . PHP_EOL, static::$dumps);
+            $divider = str_repeat('=', static::columns());
+            $code = implode("$c->divider$divider$c->reset " . PHP_EOL, static::$dumps);
             static::$dumps = [];
 
             return "{$c->dumper}DUMPER$c->reset" . PHP_EOL . "$code";
         }
 
-        $code          = implode(PHP_EOL, static::$dumps);
+        $code = implode(PHP_EOL, static::$dumps);
         static::$dumps = [];
 
         $style = file_get_contents(__DIR__ . '/../css/dumper.css');
@@ -546,19 +613,22 @@ final class Dumper {
     /**
      * Filters `debug_backtrace` for the information relevant to Dumper
      *
-     * @return array Dumper required trace data
      * @since 1.9.1
      *
+     * @return array Dumper required trace data
      */
     private static function getTrace(): array {
-        $i     = - 1;
+        $i = -1;
         $trace = debug_backtrace();
 
-        foreach ($trace as $t) {
-            $i ++;
+        foreach($trace as $t) {
+            $i++;
             $file = array_key_exists('file', $t) ? str_replace('\\', '/', $t['file']) : 'none';
-            $dir  = dirname($file);
-            if (!str_ends_with($dir, 'dumper/src') && !in_array(basename($file), ['Dumper.php', 'bootstrap.php'])) {
+            $dir = dirname($file);
+            if (!str_ends_with($dir, 'dumper/src') && !in_array(basename($file), [
+                    'Dumper.php',
+                    'bootstrap.php',
+                ])) {
                 break;
             }
         }
@@ -572,24 +642,26 @@ final class Dumper {
     /**
      * Get method silence state
      *
-     * @param   \Inane\Stdlib\Options  $backtrace
+     * @since 1.10.0
+     *
+     * @param \Inane\Stdlib\Options $backtrace
      *
      * @return bool silence state
      *
      * @throws RuntimeException
      *
-     * @since 1.10.0
-     *
      */
     private static function getMethodSilence(Options $backtrace): bool {
-        $class    = Dumper::$silences->get($backtrace->class)->object;
+        $class = Dumper::$silences->get($backtrace->class)->object;
         $instance = null;
 
         if (Dumper::$silences->get($backtrace->class)->methods->has($backtrace->function)) {
             $instance = Dumper::$silences->get($backtrace->class)->methods->get($backtrace->function)->instance;
         } elseif ($backtrace->function) {
-            $attributes = $class->getMethod($backtrace->function)->getAttributes(Silence::class);
-            $instance   = count($attributes) > 0 ? $attributes[0]->newInstance() : null;
+            $attributes = $class->getMethod($backtrace->function)
+                ->getAttributes(Silence::class)
+            ;
+            $instance = count($attributes) > 0 ? $attributes[0]->newInstance() : null;
 
             Dumper::$silences->get($backtrace->class)->methods->set($backtrace->function, [
                 'instance' => $instance,
@@ -604,24 +676,27 @@ final class Dumper {
      *
      * @since 1.13.0 Supports `Attribute::TARGET_FUNCTION`
      *
-     * @param   string|null  $type      variable type
-     * @param   Type         $dumpType  dump type, default: `Type::Dump`
-     * @param   string|null  $label     label text
+     * @param null|string $type     variable type
+     * @param Type        $dumpType dump type, default: `Type::Dump`
+     * @param null|string $label    label text
      *
-     * @return string|null If Attribute Silence true return null
+     * @return null|string If Attribute Silence true return null
      *
      * @throws ReflectionException|\ReflectionException
      * @throws RuntimeException
      */
     protected static function formatLabel(?string $label = null, ?string $type = null, Type $dumpType = Type::Dump): ?string {
-        [$src, $obj] = Dumper::getTrace();
+        [
+            $src,
+            $obj,
+        ] = Dumper::getTrace();
 
-        $data       = new Options();
+        $data = new Options();
         $data->file = $src['file'] ?? '';
         $data->line = $src['line'] ?? '';
 
         if (!is_null($obj)) {
-            $data->class    = $obj['class'] ?? false;
+            $data->class = $obj['class'] ?? false;
             $data->function = $obj['function'] ?? '';
         } else {
             $data->class = false;
@@ -638,7 +713,7 @@ final class Dumper {
                 $class = new ReflectionClass($data->class);
             }
 
-            $attributes    = $class->getAttributes(Silence::class);
+            $attributes = $class->getAttributes(Silence::class);
             $classInstance = count($attributes) > 0 ? $attributes[0]->newInstance() : null;
 
             Dumper::$silences->set($data->class === false ? $data->function : $data->class, [
@@ -660,10 +735,10 @@ final class Dumper {
             if ($dumpType == Type::Todo) {
                 $label = "TODO: $label";
             }
-            $c = (object) Dumper::$consoleColours;
+            $c = (object)Dumper::$consoleColours;
 
             $title = isset($label) ? "$c->label $label:$c->reset " : '';
-            $file  = "$c->file$data->file$c->reset::$c->line$data->line$c->reset";
+            $file = "$c->file$data->file$c->reset::$c->line$data->line$c->reset";
             $class = $data->class ? " => $c->divider$data->class::$data->function$c->reset" : '';
         } else {
             // HTML
@@ -671,7 +746,7 @@ final class Dumper {
                 $label = "<span class=\"type-todo\">TODO:</span> $label";
             }
             $title = isset($label) ? "<strong class=\"dump-label\">$label</strong> " : '';
-            $file  = "$data->file::<strong>$data->line</strong>";
+            $file = "$data->file::<strong>$data->line</strong>";
             $class = $data->class ? " => $data->class::<strong>$data->function</strong>" : '';
         }
 
@@ -681,17 +756,17 @@ final class Dumper {
     /**
      * Return information on variable
      *
-     * @param   mixed  $v  variable to query
-     *
-     * @return array info
      * @since 1.5.0
      *
+     * @param mixed $v variable to query
+     *
+     * @return array info
      */
     protected static function analyseVariable(mixed $v): array {
         $trace = Dumper::getTrace()[0];
 
         if (array_key_exists('file', $trace) && $file = @file($trace['file'])) {
-            $id   = $trace['line'] - 1;
+            $id = $trace['line'] - 1;
             $line = $file[$id];
             preg_match('/\((\\$(\w+))/', $line, $match);
         } else {
@@ -699,12 +774,18 @@ final class Dumper {
         }
 
         if (count($match) == 0) {
-            $match = ['', ''];
+            $match = [
+                '',
+                '',
+            ];
         } elseif (count($match) == 3) {
             array_shift($match);
         }
 
-        $result         = array_combine(['variable', 'name'], $match);
+        $result = array_combine([
+            'variable',
+            'name',
+        ], $match);
         $result['type'] = gettype($v);
 
         return $result;
@@ -715,9 +796,9 @@ final class Dumper {
      *
      * @since version bump fixed output when buffering disabled.
      *
-     * @param   mixed                        $data  item to dump
-     * @param   null|string                  $label
-     * @param   array|\Inane\Stdlib\Options  $options
+     * @param mixed                       $data item to dump
+     * @param null|string                 $label
+     * @param array|\Inane\Stdlib\Options $options
      *
      * @return void
      */
@@ -731,7 +812,7 @@ final class Dumper {
         } else {
             // HTML
             $highlight = $options['highlight'] ?? static::$highlight;
-            $code      = $highlight->render($code);
+            $code = $highlight->render($code);
 
             $open = ($options['open'] ?? false) ? 'open' : '';
 
@@ -749,8 +830,8 @@ DUMPER_HTML;
         if ($buffer) {
             static::$dumps[] = $output;
         } elseif (static::$enabled) {
-            $c = (object) static::$consoleColours;
-            fwrite(STDOUT, "{$c->dumper}DUMPER$c->reset:$output" . PHP_EOL);
+            $c = (object)static::$consoleColours;
+            fwrite($this->out, "{$c->dumper}DUMPER$c->reset:$output" . PHP_EOL);
         }
     }
 
@@ -764,17 +845,18 @@ DUMPER_HTML;
      * Chaining: You only need to bracket your arguments for repeated dumps.
      * Dumper::dump('one')('two', 'Label')
      *
-     * @param   bool                         $expression  true suppress dump, false dump $data
-     * @param   mixed                        $data        item to dump
-     * @param   null|string                  $label
-     * @param   array|Options  $options
+     * @since 1.10.0
+     *
+     * @param mixed         $data       item to dump
+     * @param null|string   $label
+     * @param array|Options $options
+     *
+     * @param bool          $expression true suppress dump, false dump $data
      *
      * @return Dumper
      *
-     * @throws RuntimeException
      * @throws ReflectionException
-     * @since 1.10.0
-     *
+     * @throws RuntimeException
      */
     public static function assert(bool $expression, mixed $data = null, ?string $label = null, array|Options $options = []): Dumper {
         if (!$expression) {
@@ -824,12 +906,14 @@ DUMPER_HTML;
                 }
                 if (in_array($params->type, [
                     Type::Dump,
-                    Type::Todo
+                    Type::Todo,
                 ], true)) {
                     $label = static::formatLabel($label, $info['type'], $params->type);
                 }
                 if (!is_null($label)) {
-                    static::dumper()->addDump($data, $label, $params);
+                    static::dumper()
+                        ->addDump($data, $label, $params)
+                    ;
                 }
             }
 
@@ -854,7 +938,7 @@ DUMPER_HTML;
      *
      * @see \Inane\Dumper\Dumper::dump
      *
-     * @param string|null                    $label   An optional label to describe the data. Defaults to null.
+     * @param null|string                    $label   An optional label to describe the data. Defaults to null.
      * @param array|Options|OptionsInterface $options Additional options or configuration for the dumper. Defaults to an empty array.
      *
      * @param mixed                          $data    The data to be dumped. Defaults to null.
@@ -868,5 +952,4 @@ DUMPER_HTML;
 
         return static::dump($data, $label, $options);
     }
-
 }

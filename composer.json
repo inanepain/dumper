@@ -51,7 +51,7 @@
     },
     "minimum-stability": "dev",
     "require": {
-        "php": ">=8.5",
+        "php": ">=8.6",
         "inanepain/stdlib": ">=0.7.1 || dev-master || dev-develop"
     },
     "require-dev": {},

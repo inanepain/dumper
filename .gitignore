@@ -3,3 +3,4 @@ doc/code
 doc/api
 doc/cache/
 *.cache
+/doc/api

@@ -6,6 +6,7 @@
  * A little tool to help with debugging by writing a `var_dump` like message unobtrusively into a collapsible panel at the bottom of a page.
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.5
@@ -16,8 +17,6 @@
  *
  * @license UNLICENSE
  * @license https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  */
 
 declare(strict_types=1);

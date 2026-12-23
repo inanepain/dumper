@@ -1,0 +1,20 @@
+= Aliases
+
+Creating a custom global function as an alias to `\Inane\Dumper\Dumper::dump` method.
+
+Aliases are stored as global variables holding the method. A name is skipped if a global variable with that name already exists or if it is not a valid variable name.
+
+.Creating a custom alias for Dumper
+[source,php]
+----
+\Inane\Dumper\Dumper::dumper('kickIt', 'shErr');
+
+// use your `$kickIt` variable the same as the `dump` method.
+$kickIt($data, 'Data after...'); // <1>
+// and `$shErr` the same as `assert`.
+$shErr(!$data->error, $data, 'Data after...'); // <2>
+----
+<1> The first parameter of the dumper method creates `dump` aliases akin to the `dd` function.
+<2> The second parameter sets the alias for `assert` akin to `da`.
+
+TIP: Inside a function, import the alias first: `global $kickIt;`.

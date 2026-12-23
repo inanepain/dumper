@@ -3,8 +3,8 @@
 :email: <philip@cathedral.co.za>
 :keywords: inanepain,library,composer,php,dumper,debug,assert,silence-counter,exception,log,logging
 :description: A little tool to help with debugging by writing a `var_dump` like message unobtrusively into a collapsible panel at the bottom of a page.
-:revnumber: 1.17.0
-:revdate: 2025-12-08
+:revnumber: 1.18.0
+:revdate: 2026-12-23
 :copyright: Unlicense
 :experimental:
 :icons: font
@@ -17,10 +17,20 @@
 
 :leveloffset: +2
 
-= 1.18.0-dev @2025 Xxx xx
+= 1.18.0 @2025 Dec 23
 :revnumber: 1.18.0
-:revdate: 2025-11-01
-:revremark: -dev
+:revdate: 2026-12-23
+
+* *new*   : `Type::Exception`, `Type::Note`, `Type::Fix`, `Type::Hack`, `Type::Deprecated` and `Type::Warning` dump types.
+* *new*   : `Dumper::note`, `Dumper::fix`, `Dumper::hack`, `Dumper::warning` and `Dumper::deprecated` methods.
+* *new*   : `Dumper::enableExtraDumpTypes` enables the extra dump types.
+* *update*: Exceptions are dumped as `Type::Exception`, which is enabled by default.
+* *update*: Console width is now read using `Shell::columns` from `inanepain/cli`, which is now required.
+* *fix*   : dumping inside a closure in a class no longer throws a `ReflectionException`.
+* *remove*: *runkit7* support. Custom aliases are global variables only.
+* *remove*: `Dumper::$showRunkit7SupportMessage`, `Dumper::canRegisterFunctions` and the `INANE_DUMPER_HIDE_RUNKIT7` constant.
+* update: `$bufferOutput` default set to `null` for *auto*, `CLI` = *false* & `HTTP` = *true*.
+* new: added tests using *PHPUnit*.
 
 :leveloffset!:
 :leveloffset: +2

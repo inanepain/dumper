@@ -1,12 +1,4 @@
 = setColours
-:author: Philip Michael Raab
-:email: <philip@cathedral.co.za>
-:revnumber: 1.16.0
-:revdate: 2025-04-29
-:experimental:
-:icons: font
-:source-highlighter: highlight.js
-:toc: auto
 
 NOTE: *Since*: 1.14.0
 
@@ -18,8 +10,8 @@ Allows setting custom cli colours or disabling cli colours completely.
 [
 	'reset' => "\033[0m",		# console default
 	'dumper' => "\033[35m",		# magenta
-	'label' => "\033[34m",		# blue
-	'file' => "\033[97m",		# while
+	'label' => "\033[36m",		# cyan
+	'file' => "\033[97m",		# white
 	'line' => "\033[31m",		# red
 	'divider' => "\033[33m",	# yellow
 ];
@@ -34,8 +26,6 @@ Allows setting custom cli colours or disabling cli colours completely.
 // Setting default colours
 \Inane\Dumper\Dumper::setConsoleColours([]);
 
-// Remove cli colouring
-\Inane\Dumper\Dumper::setConsoleColours(false);
 // creating a colour using Pencil from `inanepain/cli`
 $label = new \Inane\Cli\Pencil(colour: \Inane\Cli\Pencil\Colour::Green, background: \Inane\Cli\Pencil\Colour::Red, style: \Inane\Cli\Pencil\Style::SlowBlink);
 // Then set colours for **file**, **label** and **reset**

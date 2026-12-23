@@ -1,4 +1,4 @@
-= 1.18.0-dev @2025 Xxx xx
-:revnumber: 1.18.0
-:revdate: 2025-11-01
+= 1.19.0-dev @2027 Xxx xx
+:revnumber: 1.19.0
+:revdate: 2027-xx-xx
 :revremark: -dev

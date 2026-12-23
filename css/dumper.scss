@@ -88,6 +88,24 @@ variables:
                             &-todo {
                                 color: #FF8559;
                             }
+                            &-note {
+                                color: #0d6efd;
+                            }
+                            &-fix {
+                                color: #ffc107;
+                            }
+                            &-hack {
+                                color: #d63384;
+                            }
+                            &-deprecated {
+                                color: #565e64;
+                            }
+                            &-warning {
+                                color: #bb2d3b;
+                            }
+                            &-exception {
+                                color: red;
+                            }
                         }
                     }
 

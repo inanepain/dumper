@@ -6,9 +6,10 @@
  * A little tool to help with debugging by writing a `var_dump` like message unobtrusively into a collapsible panel at the bottom of a page.
  *
  * $Id$
+ *
  * $Date$
  *
- * PHP version 8.4
+ * PHP version 8.5
  *
  * @author Philip Michael Raab<philip@cathedral.co.za>
  * @package inanepain\dumper
@@ -16,8 +17,6 @@
  *
  * @license UNLICENSE
  * @license https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  */
 
 declare(strict_types=1);
@@ -30,6 +29,7 @@ use Inane\Stdlib\Options;
 use function in_array;
 use function is_null;
 use function is_string;
+
 use const null;
 use const true;
 
@@ -52,7 +52,7 @@ use const true;
  * `\Inane\Dumper\Dumper::$additionalTypes[] = \Inane\Dumper\Type::Silence;`
  *
  * Remove Silence Test Logging
- * `\Inane\Dumper\Dumper::$additionalTypes = [];`
+ * `\Inane\Dumper\Dumper::$additionalTypes = [\Inane\Dumper\Type::Exception];`
  *
  * @since 1.4.0 Supports `Attribute::TARGET_FUNCTION`
  *
@@ -66,7 +66,7 @@ use const true;
  * @property-read ?string $label set to write Silence invocation data to page
  * @property-read string $colour for label
  *
- * @version 0.16.0-3
+ * @version $Version$
  */
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_METHOD | Attribute::TARGET_FUNCTION)]
 class Silence {

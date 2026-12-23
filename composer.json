@@ -38,6 +38,11 @@
             "src/bootstrap.php"
         ]
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Inane\\Dumper\\Tests\\": "tests/"
+        }
+    },
     "config": {
         "preferred-install": "dist",
         "optimize-autoloader": true,
@@ -46,12 +51,12 @@
     },
     "minimum-stability": "dev",
     "require": {
-        "php": ">=8.4",
-        "inanepain/stdlib": ">=0.7.1 || dev-master || dev-develop"
+        "php": ">=8.6",
+        "inanepain/cli": ">=26.10.1 || dev-master || dev-develop",
+        "inanepain/stdlib": ">=0.11.0 || dev-master || dev-develop"
     },
     "require-dev": {},
     "suggest": {
-        "ext-runkit7": "Allows creating custom aliases for dump method",
         "inanepain/cli": "Using the Pencil class makes setting console colours easy"
     },
     "scripts": {
@@ -65,36 +70,32 @@
             "touch doc/readme/part/install.adoc"
         ],
         "build": [
+            "echo build: all...",
+            "@build-readme",
             "@build-changelog",
-            "@build-readme"
+            "echo build: done!"
         ],
         "build-win": [
             "@build-changelog-win",
             "@build-readme-win"
         ],
         "build-changelog": [
+            "echo building: changelog...",
             "rm -f CHANGELOG.adoc",
-            "asciidoctor-reducer -o CHANGELOG.adoc doc/changelog/index.adoc",
-            "asciidoctor -b docbook CHANGELOG.adoc",
-            "rm -f CHANGELOG.xml"
+            "asciidoctor-reducer -o CHANGELOG.adoc doc/changelog/index.adoc"
         ],
         "build-changelog-win": [
             "del CHANGELOG.adoc",
-            "asciidoctor-reducer -o CHANGELOG.adoc doc/changelog/index.adoc",
-            "asciidoctor -b docbook CHANGELOG.adoc",
-            "del CHANGELOG.xml"
+            "asciidoctor-reducer -o CHANGELOG.adoc doc/changelog/index.adoc"
         ],
         "build-readme": [
+            "echo building: readme...",
             "rm -f README.adoc",
-            "asciidoctor-reducer -o README.adoc doc/readme/index.adoc",
-            "asciidoctor -b docbook README.adoc",
-            "rm -f README.xml"
+            "asciidoctor-reducer -o README.adoc doc/readme/index.adoc"
         ],
         "build-readme-win": [
             "del README.adoc",
-            "asciidoctor-reducer -o README.adoc doc/readme/index.adoc",
-            "asciidoctor -b docbook README.adoc",
-            "del README.xml"
+            "asciidoctor-reducer -o README.adoc doc/readme/index.adoc"
         ]
     }
 }

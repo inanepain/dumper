@@ -17,10 +17,9 @@
 
 :leveloffset: +2
 
-= 1.18.0-dev @2025 Xxx xx
+= 1.18.0 @2025 Dec 23
 :revnumber: 1.18.0
-:revdate: 2026-xx-xx
-:revremark: -dev
+:revdate: 2026-12-23
 
 * *new*   : `Type::Exception`, `Type::Note`, `Type::Fix`, `Type::Hack`, `Type::Deprecated` and `Type::Warning` dump types.
 * *new*   : `Dumper::note`, `Dumper::fix`, `Dumper::hack`, `Dumper::warning` and `Dumper::deprecated` methods.

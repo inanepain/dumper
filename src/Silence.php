@@ -52,7 +52,7 @@ use const true;
  * `\Inane\Dumper\Dumper::$additionalTypes[] = \Inane\Dumper\Type::Silence;`
  *
  * Remove Silence Test Logging
- * `\Inane\Dumper\Dumper::$additionalTypes = [];`
+ * `\Inane\Dumper\Dumper::$additionalTypes = [\Inane\Dumper\Type::Exception];`
  *
  * @since 1.4.0 Supports `Attribute::TARGET_FUNCTION`
  *
@@ -66,7 +66,7 @@ use const true;
  * @property-read ?string $label set to write Silence invocation data to page
  * @property-read string $colour for label
  *
- * @version 0.16.0-3
+ * @version $Version$
  */
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_METHOD | Attribute::TARGET_FUNCTION)]
 class Silence {

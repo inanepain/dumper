@@ -12,6 +12,8 @@ The `dump` method is the default method and logs what it is given. Where as the 
 ----
 <1> Logs if error is *true*
 
+`Dumper::dump` also accepts exceptions, which are dumped as `Type::Exception` and labelled `EXCEPTION:`.
+
 == Ease of use
 
 Dumper registers the shortcut functions `dd` and `da` that work just like calling `\Inane\Dumper\Dumper::dump()` or `\Inane\Dumper\Dumper::assert()`.
@@ -26,18 +28,50 @@ da(!$data->error, $data, 'After marge process'); // <1>
 ----
 <1> Logs if error is *true*
 
-== Dumper::Todo
+== Dump types
 
-@since 1.17.0
+Every dump has a `\Inane\Dumper\Type`. Normal dumps (`Type::Dump`) are always collected. Other types are only collected when listed in `Dumper::$additionalTypes`.
 
-This is an alias for `Dumper::dump` that is pre-configured to use `Type::Todo`. +
-Esencially it's a normal dmup but with some styling to make it standout more and can be used to add todo items to your code. +
-Todos do not show by default and need to be added to `Dumper::$additionalTypes` to be seen. This is so that they do not show up while debugging and distract you.
+[cols="1,1,2",options="header"]
+|===
+|Type |Method |Enabled by default
+|`Type::Dump` |`Dumper::dump` |always
+|`Type::Exception` |`Dumper::dump` with an `\Exception` |yes
+|`Type::Todo` |`Dumper::todo` |no
+|`Type::Note` |`Dumper::note` |no
+|`Type::Fix` |`Dumper::fix` |no
+|`Type::Hack` |`Dumper::hack` |no
+|`Type::Warning` |`Dumper::warning` |no
+|`Type::Deprecated` |`Dumper::deprecated` |no
+|`Type::Silence` |used by the `Silence` attribute |no
+|===
 
+The typed methods take the same parameters as `dump`, except that the `type` option cannot be changed. Their labels are prefixed with the type name, e.g. `TODO:`. They can be left in your code without distracting you while debugging something else.
+
+.enabling dump types
 [source,php]
 ----
-// enable todo output
+use Inane\Dumper\Dumper;
+use Inane\Dumper\Type;
+
+// enable a single type
 Dumper::$additionalTypes[] = Type::Todo;
+
+// or enable Warning, Deprecated, Todo, Note, Fix and Hack at once
+Dumper::enableExtraDumpTypes();
 
 Dumper::todo($callback, 'Add error handling');
 ----
+
+== Dump options
+
+The third parameter of `dump` and `assert` accepts an array or `Options` object.
+
+[cols="1,1,3",options="header"]
+|===
+|Option |Default |Description
+|`open` |`false` |Create the dump expanded (HTML only).
+|`useVarExport` |`false` |Use `var_export` to generate the dump.
+|`type` |`Type::Dump` |The type of the dump.
+|`parseDepth` |`ObjectParser::$depth` |How deep objects are parsed. The value is kept for later dumps.
+|===

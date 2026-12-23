@@ -5,8 +5,8 @@
 :description: A little tool to help with debugging by writing a `var_dump` like message unobtrusively into a collapsible panel at the bottom of a page.
 :keywords: inanepain,library,composer,php,dumper,debug,assert,silence-counter,exception,log,logging
 :homepage: https://github.com/inanepain/dumper
-:revnumber: 1.17.0
-:revdate: 2025-12-08
+:revnumber: 1.18.0
+:revdate: 2026-12-23
 :copyright: Unlicense
 :experimental:
 :icons: font

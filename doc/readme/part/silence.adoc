@@ -91,7 +91,7 @@ To enable this this is one simple step, add `Type::Silence` to the `Dumper::$add
 ----
 Dumper::$additionalTypes[] = Type::Silence; // <1>
 // code
-Dumper::$additionalTypes = []; // <2>
+Dumper::$additionalTypes = [Type::Exception]; // <2>
 ----
 <1> future Silence checks will be shown in the Dumper panel.
 <2> and Silence checks after this will no longer show in the Dumper panel.

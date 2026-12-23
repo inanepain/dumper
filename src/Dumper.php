@@ -23,6 +23,7 @@ declare(strict_types = 1);
 
 namespace Inane\Dumper;
 
+use Inane\Cli\Shell;
 use Inane\Stdlib\{
     Array\OptionsInterface,
     Exception\JsonException,
@@ -41,19 +42,17 @@ use function array_shift;
 use function basename;
 use function count;
 use function debug_backtrace;
-use function defined;
 use function dirname;
-use function exec;
 use function file;
 use function file_get_contents;
 use function fopen;
 use function function_exists;
 use function fwrite;
-use function getenv;
 use function gettype;
 use function implode;
 use function in_array;
 use function is_bool;
+use function is_callable;
 use function is_null;
 use function is_string;
 use function ob_flush;
@@ -63,14 +62,13 @@ use function set_exception_handler;
 use function str_ends_with;
 use function str_repeat;
 use function str_replace;
-use function var_dump;
+use function strtolower;
+use function strtoupper;
 use function var_export;
 
 use const ARRAY_FILTER_USE_KEY;
 use const false;
-use const INANE_DUMPER_HIDE_RUNKIT7;
 use const PHP_EOL;
-use const PHP_OS;
 use const true;
 
 /**
@@ -81,7 +79,7 @@ use const true;
  * @todo    : move the two rendering methods into their own classes. allow for custom renderers.
  * TODO: version bump
  *
- * @version 0.16.0
+ * @version $Version$
  */
 final class Dumper {
     /**
@@ -102,12 +100,13 @@ final class Dumper {
             'reset'   => "\033[0m",     # console default
             'dumper'  => "\033[35m",    # magenta
             'label'   => "\033[36m",    # cyan
-            'file'    => "\033[97m",    # while
+            'file'    => "\033[97m",    # white
             'line'    => "\033[31m",    # red
             'divider' => "\033[33m",    # yellow
         ];
 
     // @formatter:on
+
     /**
      * Enable or Disable Dumper
      *
@@ -167,6 +166,7 @@ final class Dumper {
                 if (!array_key_exists(self::$writer, $this->writers)) self::$writer = null;
                 else $writer = self::$writer;
             } elseif (self::isCli()) $writer = 'stderr';
+
             return $this->writers[$writer] ??= fopen("php://$writer", 'wb');
         }
     }
@@ -201,11 +201,6 @@ final class Dumper {
     }
 
     /**
-     * Show a message to install runkit7 if not found.
-     */
-    public static bool $showRunkit7SupportMessage = true;
-
-    /**
      * If dumps should be buffered until the end of the process and shown together at the end.
      *  - true: Buffer dumps until the end of the process and show them together at the end.
      *  - false: Disable buffering and show dumps immediately.
@@ -218,8 +213,7 @@ final class Dumper {
      *
      * @var Type[]
      */
-    public static array
-        $additionalTypes = [];
+    public static array $additionalTypes = [Type::Exception];
 
     /**
      * Colours used for display
@@ -236,44 +230,7 @@ final class Dumper {
     /**
      * The collected dumps
      */
-    protected static array
-        $dumps = [];
-
-    /**
-     * Checks if Dumper can register/create global functions
-     *
-     * A wrapper method that returns true if any method is available.
-     *  Currently, there is only one **Runkit7**, but I will look into adding more if requested.
-     *
-     * @since 1.12.0
-     *
-     * @return bool
-     */
-    public static function canRegisterFunctions(): bool {
-        return self::hasRunkit7();
-    }
-
-    /**
-     * Checks for runkit7 ext
-     *
-     * @since 1.12.0
-     *
-     * @return bool
-     */
-    protected static function hasRunkit7(): bool {
-        return function_exists('runkit7_function_add');
-    }
-
-    /**
-     * Determines if the current operating system is Windows.
-     *
-     * @since 1.17.0
-     *
-     * @return bool Returns true if the operating system is Windows, false otherwise.
-     */
-    private static function isWindows(): bool {
-        return stripos(PHP_OS, 'WIN') === 0;
-    }
+    protected static array $dumps = [];
 
     /**
      * Running in the console
@@ -282,59 +239,6 @@ final class Dumper {
      */
     protected static function isCli(): bool {
         return (PHP_SAPI === 'cli');
-    }
-
-    /**
-     * Retrieves the number of columns available in the current environment.
-     *
-     * This method determines the width of the output
-     * for formatting purposes.
-     *
-     * @since 1.17.0
-     *
-     * @return int The number of columns available.
-     */
-    protected static function columns(): int {
-        static $columns;
-
-        if (getenv('PHP_CLI_TOOLS_TEST_SHELL_COLUMNS_RESET')) {
-            $columns = null;
-        }
-
-        if (null === $columns) {
-            if (function_exists('exec')) {
-                if (self::isWindows()) {
-                    // Cater for shells such as Cygwin and Git bash where `mode CON` returns an incorrect value for columns.
-                    if (($shell = getenv('SHELL')) && preg_match('/(?:bash|zsh)(?:\.exe)?$/', $shell) && getenv('TERM')) {
-                        $columns = (int)exec('tput cols');
-                    }
-
-                    if (!$columns) {
-                        $return_var = -1;
-                        $output = [];
-                        exec('mode CON', $output, $return_var);
-                        if (0 === $return_var && $output && preg_match('/:\s*[0-9]+\n[^:]+:\s*([0-9]+)\n/', implode("\n", $output), $matches)) {
-                            // Look for second line ending in ": <number>" (searching for "Columns:" will fail on non-English locales).
-                            $columns = (int)$matches[1];
-                        }
-                    }
-                } elseif (!($columns = (int)getenv('COLUMNS'))) {
-                    $size = exec('/usr/bin/env stty size 2>/dev/null');
-                    if ('' !== $size && preg_match('/[0-9]+ ([0-9]+)/', $size, $matches)) {
-                        $columns = (int)$matches[1];
-                    }
-                    if (!$columns && getenv('TERM')) {
-                        $columns = (int)exec('/usr/bin/env tput cols 2>/dev/null');
-                    }
-                }
-            }
-
-            if (!$columns) {
-                $columns = 80;
-            } // default width of cmd window on Windows OS
-        }
-
-        return $columns;
     }
 
     /**
@@ -349,6 +253,29 @@ final class Dumper {
             __CLASS__,
             'dump',
         ]);
+    }
+
+    /**
+     * Enables the extra dump types: Warning, Deprecated, Todo, Note, Fix and Hack.
+     *
+     * These types are not written to output by default. `Type::Silence` is not enabled by this method.
+     *
+     * @return void
+     */
+    public static function enableExtraDumpTypes(): void {
+        $types = [
+            Type::Warning,
+            Type::Deprecated,
+            Type::Todo,
+            Type::Note,
+            Type::Fix,
+            Type::Hack,
+        ];
+
+        // Append only missing types.
+        foreach($types as $type) {
+            if (!in_array($type, self::$additionalTypes, true)) self::$additionalTypes[] = $type;
+        }
     }
 
     /**
@@ -370,46 +297,15 @@ final class Dumper {
      * using `what`:
      *  $what($something, 'Dumped using shortcut `what`');
      *
-     * @since 1.12.0 dump instruction on installing **runkit7** to enable creation of custom alias functions. Shown when custom alias requested and no runkit7.
+     * @param null|string $dumpAlias   [optional] register a global variable shortcut function with name $dumpAlias for `dump`. Shortcut must also be a valid variable/function name.
      *
      * @param null|string $assertAlias [optional] register a global variable shortcut function with name $assertAlias for `assert`. Shortcut must also be a valid variable/function name.
      *
-     * @param null|string $dumpAlias   [optional] register a global variable shortcut function with name $dumpAlias for `dump`. Shortcut must also be a valid variable/function name.
-     *
      * @return Dumper
-     * @throws JsonException|\ReflectionException
      */
     public static function dumper(?string $dumpAlias = null, ?string $assertAlias = null): self {
         if (!isset(self::$instance)) {
             self::$instance = new self();
-        }
-
-        static $checked = false;
-
-        if (!$checked) {
-            $checked = true;
-            if (self::canRegisterFunctions()) {
-                if (!is_null($dumpAlias) && !isset($GLOBALS[$dumpAlias]) && preg_match('/^[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*$/', $dumpAlias)) {
-                    runkit7_function_add($dumpAlias, '$data = null,$label = null,$options = []', 'return \Inane\Dumper\Dumper::dump($data, $label, $options);');
-                }
-
-                if (!is_null($assertAlias) && !isset($GLOBALS[$assertAlias]) && preg_match('/^[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*$/', $assertAlias)) {
-                    runkit7_function_add($assertAlias, '$expression,$data = null,$label = null,$options = []', 'return \Inane\Dumper\Dumper::assert($expression, $data, $label, $options);');
-                }
-            } else {
-                $hide = !self::$showRunkit7SupportMessage;
-
-                if (!$hide) {
-                    $hide = defined('INANE_DUMPER_HIDE_RUNKIT7');
-                    if ($hide) {
-                        $hide = INANE_DUMPER_HIDE_RUNKIT7;
-                    }
-                }
-
-                if (!$hide) {
-                    self::dump('pecl install runkit7-alpha', 'Enable creating global functions at runtime.');
-                }
-            }
         }
 
         if (!is_null($dumpAlias) && !isset($GLOBALS[$dumpAlias]) && preg_match('/^[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*$/', $dumpAlias)) {
@@ -454,15 +350,15 @@ final class Dumper {
     }
 
     /**
-     * Gets the currently set console colours
+     * Gets the current set of console colours
      *
      * options (and defaults with description):
-     *  - line => "\033[0m", # console default
-     *  - divider => "\033[35m", # magenta
+     *  - reset => "\033[0m", # console default
+     *  - dumper => "\033[35m", # magenta
      *  - label => "\033[36m", # cyan
-     *  - dumper => "\033[97m", # while
-     *  - file => "\033[31m", # red
-     *  - reset => "\033[33m", # yellow
+     *  - file => "\033[97m", # white
+     *  - line => "\033[31m", # red
+     *  - divider => "\033[33m", # yellow
      *
      * @since 1.14.0
      *
@@ -478,22 +374,18 @@ final class Dumper {
      * There are a few elements that can be set using console colour escape codes.
      *
      * options (and defaults with description):
-     *  - line => "\033[0m", # console default
-     *  - divider => "\033[35m", # magenta
+     *  - reset => "\033[0m", # console default
+     *  - dumper => "\033[35m", # magenta
      *  - label => "\033[36m", # cyan
-     *  - dumper => "\033[97m", # while
-     *  - file => "\033[31m", # red
-     *  - reset => "\033[33m", # yellow
+     *  - file => "\033[97m", # white
+     *  - line => "\033[31m", # red
+     *  - divider => "\033[33m", # yellow
      *
      * @since 1.14.0
      *
      * @param false|array $colours `false` to disable, `[]` (empty array) for default, or set the colours using array keys provided.
      *
      * @return Dumper Dumper instance
-     *
-     * @throws ReflectionException
-     * @throws RuntimeException
-     * @throws JsonException|\ReflectionException
      */
     public static function setConsoleColours(false|array $colours = []): self {
         if ($colours === false) {
@@ -514,7 +406,7 @@ final class Dumper {
                 'label'   => "\033[36m",
                 # cyan
                 'file'    => "\033[97m",
-                # while
+                # white
                 'line'    => "\033[31m",
                 # red
                 'divider' => "\033[33m",
@@ -536,9 +428,6 @@ final class Dumper {
      * @param false|array $colors
      *
      * @return static
-     * @throws ReflectionException
-     * @throws RuntimeException
-     * @throws JsonException|\ReflectionException
      */
     public static function setConsoleColors(false|array $colors = []): self {
         return self::setConsoleColours($colors);
@@ -556,7 +445,7 @@ final class Dumper {
         if (self::isCli()) {
             $c = (object)self::$consoleColours;
 
-            $divider = str_repeat('=', self::columns());
+            $divider = str_repeat('=', Shell::columns());
             $code = implode("$c->divider$divider$c->reset " . PHP_EOL, self::$dumps);
             self::$dumps = [];
 
@@ -630,7 +519,7 @@ DUMPER_HTML;
 
         if (self::$silences->get($backtrace->class)->methods->has($backtrace->function)) {
             $instance = self::$silences->get($backtrace->class)->methods->get($backtrace->function)->instance;
-        } elseif ($backtrace->function) {
+        } elseif ($backtrace->function && $class->hasMethod($backtrace->function)) {
             $attributes = $class->getMethod($backtrace->function)
                 ->getAttributes(Silence::class)
             ;
@@ -697,16 +586,37 @@ DUMPER_HTML;
         }
 
         // Check Silence Attribute value and return of silence is on
-        if (($classInstance && $classInstance()) || ($data->class && self::getMethodSilence($data))) {
+        if (($classInstance && is_callable($classInstance) && $classInstance()) || ($data->class && self::getMethodSilence($data))) {
             return null;
         }
 
         $label = isset($label) ? "$label [$type]" : $type;
 
+        if (in_array($dumpType, [
+            Type::Deprecated,
+            Type::Exception,
+            Type::Fix,
+            Type::Hack,
+            Type::Note,
+            Type::Todo,
+            Type::Warning,
+        ], true)) {
+            $txtLower = strtolower($dumpType->name);
+            $txtUpper = strtoupper($dumpType->name);
+        }
+
         // CHECK CONSOLE
         if (self::isCli()) {
-            if ($dumpType === Type::Todo) {
-                $label = "TODO: $label";
+            if (in_array($dumpType, [
+                Type::Deprecated,
+                Type::Exception,
+                Type::Fix,
+                Type::Hack,
+                Type::Note,
+                Type::Todo,
+                Type::Warning,
+            ], true)) {
+                $label = "$txtUpper: $label";
             }
             $c = (object)self::$consoleColours;
 
@@ -715,8 +625,16 @@ DUMPER_HTML;
             $class = $data->class ? " => $c->divider$data->class::$data->function$c->reset" : '';
         } else {
             // HTML
-            if ($dumpType === Type::Todo) {
-                $label = "<span class=\"type-todo\">TODO:</span> $label";
+            if (in_array($dumpType, [
+                Type::Deprecated,
+                Type::Exception,
+                Type::Fix,
+                Type::Hack,
+                Type::Note,
+                Type::Todo,
+                Type::Warning,
+            ], true)) {
+                $label = "<span class=\"type-$txtLower\">$txtUpper:</span> $label";
             }
             $title = isset($label) ? "<strong class=\"dump-label\">$label</strong> " : '';
             $file = "$data->file::<strong>$data->line</strong>";
@@ -863,10 +781,11 @@ DUMPER_HTML;
         try {
             self::dumper();
 
+            $type = $data instanceof \Exception ? Type::Exception : Type::Dump;
             $params = new Options([
                 'open'         => false,
                 'useVarExport' => false,
-                'type'         => Type::Dump,
+                'type'         => $type,
                 'parseDepth'   => self::dumper()->parseDepth,
             ]);
             $params->modify($options);
@@ -881,7 +800,13 @@ DUMPER_HTML;
                 }
                 if (in_array($params->type, [
                     Type::Dump,
+                    Type::Deprecated,
+                    Type::Exception,
+                    Type::Fix,
+                    Type::Hack,
+                    Type::Note,
                     Type::Todo,
+                    Type::Warning,
                 ], true)) {
                     $label = self::formatLabel($label, $info['type'], $params->type);
                 }
@@ -891,40 +816,155 @@ DUMPER_HTML;
                     ;
                 }
             }
-
-            $response = self::dumper();
         } catch (RuntimeException|ReflectionException $e) {
-            var_dump($e);
+            self::dumper()
+                ->addDump($e)
+            ;
         }
 
-        return $response;
+        return self::dumper();
     }
 
     /**
-     * Adds a `Type::Todo` dump to the collection
+     * Adds a `Type::Todo` dump to the collection.
      *
-     * Alias for a dump set to add a todo dump.
-     *
-     * options:
-     *  - (bool=false) open: true - creates dumps open (the main panel is not affected)
-     *  - (bool=false) useVarExport: true - uses `var_export` instead of dumper to generate dump string
-     *  - (Type=Dump) type: Dump - set a custom type for the dump
-     *  - (int=ref) parseDepth: set the depth to which an object is parsed
+     * Only written to output if `Type::Todo` is enabled in `Dumper::$additionalTypes`.
      *
      * @see Dumper::dump
+     * @see Dumper::enableExtraDumpTypes
      *
-     * @param null|string                    $label   An optional label to describe the data. Defaults to null.
-     * @param array|Options|OptionsInterface $options Additional options or configuration for the dumper. Defaults to an empty array.
+     * @param mixed                          $data    Item to dump.
+     * @param null|string                    $label   Label for the dump.
+     * @param array|Options|OptionsInterface $options Dump options; `type` is always `Type::Todo`.
      *
-     * @param mixed                          $data    The data to be dumped. Defaults to null.
-     *
-     * @return Dumper Returns an instance of the Dumper class.
+     * @return Dumper
      *
      * @throws JsonException
      * @throws \ReflectionException
      */
     public static function todo(mixed $data = null, ?string $label = null, array|Options|OptionsInterface $options = []): self {
+        // complete() only adds missing keys, so the type cannot be overridden.
         $options = new Options(['type' => Type::Todo])->complete($options);
+
+        return self::dump($data, $label, $options);
+    }
+
+    /**
+     * Adds a `Type::Note` dump to the collection.
+     *
+     * Only written to output if `Type::Note` is enabled in `Dumper::$additionalTypes`.
+     *
+     * @see Dumper::dump
+     * @see Dumper::enableExtraDumpTypes
+     *
+     * @param mixed                          $data    Item to dump.
+     * @param null|string                    $label   Label for the dump.
+     * @param array|Options|OptionsInterface $options Dump options; `type` is always `Type::Note`.
+     *
+     * @return Dumper
+     *
+     * @throws JsonException
+     * @throws \ReflectionException
+     */
+    public static function note(mixed $data = null, ?string $label = null, array|Options|OptionsInterface $options = []): self {
+        // complete() only adds missing keys, so the type cannot be overridden.
+        $options = new Options(['type' => Type::Note])->complete($options);
+
+        return self::dump($data, $label, $options);
+    }
+
+    /**
+     * Adds a `Type::Hack` dump to the collection.
+     *
+     * Only written to output if `Type::Hack` is enabled in `Dumper::$additionalTypes`.
+     *
+     * @see Dumper::dump
+     * @see Dumper::enableExtraDumpTypes
+     *
+     * @param mixed                          $data    Item to dump.
+     * @param null|string                    $label   Label for the dump.
+     * @param array|Options|OptionsInterface $options Dump options; `type` is always `Type::Hack`.
+     *
+     * @return Dumper
+     *
+     * @throws JsonException
+     * @throws \ReflectionException
+     */
+    public static function hack(mixed $data = null, ?string $label = null, array|Options|OptionsInterface $options = []): self {
+        // complete() only adds missing keys, so the type cannot be overridden.
+        $options = new Options(['type' => Type::Hack])->complete($options);
+
+        return self::dump($data, $label, $options);
+    }
+
+    /**
+     * Adds a `Type::Fix` dump to the collection.
+     *
+     * Only written to output if `Type::Fix` is enabled in `Dumper::$additionalTypes`.
+     *
+     * @see Dumper::dump
+     * @see Dumper::enableExtraDumpTypes
+     *
+     * @param mixed                          $data    Item to dump.
+     * @param null|string                    $label   Label for the dump.
+     * @param array|Options|OptionsInterface $options Dump options; `type` is always `Type::Fix`.
+     *
+     * @return Dumper
+     *
+     * @throws JsonException
+     * @throws \ReflectionException
+     */
+    public static function fix(mixed $data = null, ?string $label = null, array|Options|OptionsInterface $options = []): self {
+        // complete() only adds missing keys, so the type cannot be overridden.
+        $options = new Options(['type' => Type::Fix])->complete($options);
+
+        return self::dump($data, $label, $options);
+    }
+
+    /**
+     * Adds a `Type::Warning` dump to the collection.
+     *
+     * Only written to output if `Type::Warning` is enabled in `Dumper::$additionalTypes`.
+     *
+     * @see Dumper::dump
+     * @see Dumper::enableExtraDumpTypes
+     *
+     * @param mixed                          $data    Item to dump.
+     * @param null|string                    $label   Label for the dump.
+     * @param array|Options|OptionsInterface $options Dump options; `type` is always `Type::Warning`.
+     *
+     * @return Dumper
+     *
+     * @throws JsonException
+     * @throws \ReflectionException
+     */
+    public static function warning(mixed $data = null, ?string $label = null, array|Options|OptionsInterface $options = []): self {
+        // complete() only adds missing keys, so the type cannot be overridden.
+        $options = new Options(['type' => Type::Warning])->complete($options);
+
+        return self::dump($data, $label, $options);
+    }
+
+    /**
+     * Adds a `Type::Deprecated` dump to the collection.
+     *
+     * Only written to output if `Type::Deprecated` is enabled in `Dumper::$additionalTypes`.
+     *
+     * @see Dumper::dump
+     * @see Dumper::enableExtraDumpTypes
+     *
+     * @param mixed                          $data    Item to dump.
+     * @param null|string                    $label   Label for the dump.
+     * @param array|Options|OptionsInterface $options Dump options; `type` is always `Type::Deprecated`.
+     *
+     * @return Dumper
+     *
+     * @throws JsonException
+     * @throws \ReflectionException
+     */
+    public static function deprecated(mixed $data = null, ?string $label = null, array|Options|OptionsInterface $options = []): self {
+        // complete() only adds missing keys, so the type cannot be overridden.
+        $options = new Options(['type' => Type::Deprecated])->complete($options);
 
         return self::dump($data, $label, $options);
     }

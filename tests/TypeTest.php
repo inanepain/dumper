@@ -43,7 +43,13 @@ final class TypeTest extends TestCase {
         $this->assertSame([
             Type::Dump,
             Type::Silence,
+            Type::Exception,
             Type::Todo,
+            Type::Note,
+            Type::Fix,
+            Type::Hack,
+            Type::Deprecated,
+            Type::Warning,
         ], Type::cases());
     }
 }

@@ -52,11 +52,11 @@
     "minimum-stability": "dev",
     "require": {
         "php": ">=8.6",
-        "inanepain/stdlib": ">=0.7.1 || dev-master || dev-develop"
+        "inanepain/cli": ">=26.10.1 || dev-master || dev-develop",
+        "inanepain/stdlib": ">=0.11.0 || dev-master || dev-develop"
     },
     "require-dev": {},
     "suggest": {
-        "ext-runkit7": "Allows creating custom aliases for dump method",
         "inanepain/cli": "Using the Pencil class makes setting console colours easy"
     },
     "scripts": {

@@ -5,8 +5,8 @@
 :description: A little tool to help with debugging by writing a `var_dump` like message unobtrusively into a collapsible panel at the bottom of a page.
 :keywords: inanepain,library,composer,php,dumper,debug,assert,silence-counter,exception,log,logging
 :homepage: https://github.com/inanepain/dumper
-:revnumber: 1.17.0
-:revdate: 2025-12-08
+:revnumber: 1.18.0
+:revdate: 2026-12-23
 :copyright: Unlicense
 :experimental:
 :icons: font
@@ -54,6 +54,8 @@ The `dump` method is the default method and logs what it is given. Where as the 
 ----
 <1> Logs if error is *true*
 
+`Dumper::dump` also accepts exceptions, which are dumped as `Type::Exception` and labelled `EXCEPTION:`.
+
 == Ease of use
 
 Dumper registers the shortcut functions `dd` and `da` that work just like calling `\Inane\Dumper\Dumper::dump()` or `\Inane\Dumper\Dumper::assert()`.
@@ -68,21 +70,53 @@ da(!$data->error, $data, 'After marge process'); // <1>
 ----
 <1> Logs if error is *true*
 
-== Dumper::Todo
+== Dump types
 
-@since 1.17.0
+Every dump has a `\Inane\Dumper\Type`. Normal dumps (`Type::Dump`) are always collected. Other types are only collected when listed in `Dumper::$additionalTypes`.
 
-This is an alias for `Dumper::dump` that is pre-configured to use `Type::Todo`. +
-Esencially it's a normal dmup but with some styling to make it standout more and can be used to add todo items to your code. +
-Todos do not show by default and need to be added to `Dumper::$additionalTypes` to be seen. This is so that they do not show up while debugging and distract you.
+[cols="1,1,2",options="header"]
+|===
+|Type |Method |Enabled by default
+|`Type::Dump` |`Dumper::dump` |always
+|`Type::Exception` |`Dumper::dump` with an `\Exception` |yes
+|`Type::Todo` |`Dumper::todo` |no
+|`Type::Note` |`Dumper::note` |no
+|`Type::Fix` |`Dumper::fix` |no
+|`Type::Hack` |`Dumper::hack` |no
+|`Type::Warning` |`Dumper::warning` |no
+|`Type::Deprecated` |`Dumper::deprecated` |no
+|`Type::Silence` |used by the `Silence` attribute |no
+|===
 
+The typed methods take the same parameters as `dump`, except that the `type` option cannot be changed. Their labels are prefixed with the type name, e.g. `TODO:`. They can be left in your code without distracting you while debugging something else.
+
+.enabling dump types
 [source,php]
 ----
-// enable todo output
+use Inane\Dumper\Dumper;
+use Inane\Dumper\Type;
+
+// enable a single type
 Dumper::$additionalTypes[] = Type::Todo;
+
+// or enable Warning, Deprecated, Todo, Note, Fix and Hack at once
+Dumper::enableExtraDumpTypes();
 
 Dumper::todo($callback, 'Add error handling');
 ----
+
+== Dump options
+
+The third parameter of `dump` and `assert` accepts an array or `Options` object.
+
+[cols="1,1,3",options="header"]
+|===
+|Option |Default |Description
+|`open` |`false` |Create the dump expanded (HTML only).
+|`useVarExport` |`false` |Use `var_export` to generate the dump.
+|`type` |`Type::Dump` |The type of the dump.
+|`parseDepth` |`ObjectParser::$depth` |How deep objects are parsed. The value is kept for later dumps.
+|===
 
 :leveloffset!:
 
@@ -97,26 +131,22 @@ Some more or less helpful hints and tips regarding usage of `Dumper`.
 
 Creating a custom global function as an alias to `\Inane\Dumper\Dumper::dump` method.
 
-TIP: *ext-runkit7* required to register global functions. Without it the function is stored in a variable instead.
+Aliases are stored as global variables holding the method. A name is skipped if a global variable with that name already exists or if it is not a valid variable name.
 
 .Creating a custom alias for Dumper
 [source,php]
 ----
 \Inane\Dumper\Dumper::dumper('kickIt', 'shErr');
 
-// you can now use your `kickIt` function the same as the `dump` method.
-kickIt($data, 'Data after...'); // <1>
-// what about `shErr`?
-shErr(!$data->error, $data, 'Data after...'); // <2>
-
-// without *ext-runkit7*. Note the $kickIt is a variable.
-$kickIt($data, 'Data after...');
+// use your `$kickIt` variable the same as the `dump` method.
+$kickIt($data, 'Data after...'); // <1>
+// and `$shErr` the same as `assert`.
 $shErr(!$data->error, $data, 'Data after...'); // <2>
 ----
 <1> The first parameter of the dumper method creates `dump` aliases akin to the `dd` function.
 <2> The second parameter sets the alias for `assert` akin to `da`.
 
-That's how easy it is to create a custom global shortcut function for Dumper.
+TIP: Inside a function, import the alias first: `global $kickIt;`.
 
 :leveloffset!:
 
@@ -147,13 +177,13 @@ default: `true`
 
 = bufferOutput
 
-Write dumps last. Just before php terminates. Set to `false` to have dumps inserted as the occur at runtime.
+Write dumps last. Just before php terminates. Set to `false` to have dumps written as they occur at runtime.
 
 TIP: This is mostly useful when running console code.
 
-default: `true`
+default: `null`, which buffers for web requests and writes immediately in the console.
 
-.config: turn off buffered output to print dumps inline
+.config: control buffering
 [source,php]
 ----
 // Somewhere before using Dumper, or even after for a section of code and then turn buffer on again.
@@ -171,11 +201,12 @@ By default Dumper uses its own variable parser to generate the output. Here you 
 
 default: `false`
 
-.config: set dumper to use var_export
+WARNING: Setting this property currently has no effect on `dump` or `assert`. Use the `useVarExport` dump option instead.
+
+.config: use var_export for a dump
 [source,php]
 ----
-// set value to true
-\Inane\Dumper\Dumper::$useVarExport = true;
+\Inane\Dumper\Dumper::dump($data, 'Data', ['useVarExport' => true]);
 ----
 
 :leveloffset: 2
@@ -238,8 +269,8 @@ Allows setting custom cli colours or disabling cli colours completely.
 [
 	'reset' => "\033[0m",		# console default
 	'dumper' => "\033[35m",		# magenta
-	'label' => "\033[34m",		# blue
-	'file' => "\033[97m",		# while
+	'label' => "\033[36m",		# cyan
+	'file' => "\033[97m",		# white
 	'line' => "\033[31m",		# red
 	'divider' => "\033[33m",	# yellow
 ];
@@ -254,8 +285,6 @@ Allows setting custom cli colours or disabling cli colours completely.
 // Setting default colours
 \Inane\Dumper\Dumper::setConsoleColours([]);
 
-// Remove cli colouring
-\Inane\Dumper\Dumper::setConsoleColours(false);
 // creating a colour using Pencil from `inanepain/cli`
 $label = new \Inane\Cli\Pencil(colour: \Inane\Cli\Pencil\Colour::Green, background: \Inane\Cli\Pencil\Colour::Red, style: \Inane\Cli\Pencil\Style::SlowBlink);
 // Then set colours for **file**, **label** and **reset**
@@ -268,30 +297,6 @@ $label = new \Inane\Cli\Pencil(colour: \Inane\Cli\Pencil\Colour::Green, backgrou
 
 :leveloffset: 2
 // end::configSetColours[]
-// tag::hideRunkit7Message[]
-:leveloffset: +1
-
-= Hide runkit7 support message
-
-NOTE: *Since*: 1.16.0
-
-Option to hide the support message to install *runkit7* if not found. +
-There are two methods to disable this message: via class static property or via a global constant.
-
-.class property
-[source,php]
-----
-\Inane\Dumper\Dumper::$showRunkit7SupportMessage = false;
-----
-
-.global constant
-[source,php]
-----
-define('INANE_DUMPER_HIDE_RUNKIT7', true);
-----
-
-:leveloffset: 2
-// end::hideRunkit7Message[]
 
 :leveloffset!:
 
@@ -474,7 +479,7 @@ To enable this this is one simple step, add `Type::Silence` to the `Dumper::$add
 ----
 Dumper::$additionalTypes[] = Type::Silence; // <1>
 // code
-Dumper::$additionalTypes = []; // <2>
+Dumper::$additionalTypes = [Type::Exception]; // <2>
 ----
 <1> future Silence checks will be shown in the Dumper panel.
 <2> and Silence checks after this will no longer show in the Dumper panel.
@@ -511,19 +516,19 @@ doThis(); // <4>
 
 = Other Useful Information
 
-Dumper has a few more tricks up its sleve. Here are some of the more useful ones.
+Dumper has a few more tricks up its sleeve. Here are some of the more useful ones.
 
 == Exception Handling
 
-You can set Dumper as the Exception Handler. This will catch any uncaught exceptions and dump them. This is useful for debugging in production environments.
-The method provided is a simple ease of use function since the same effect can be achived quiet simple in php.
+You can set Dumper as the Exception Handler. This will catch any uncaught exceptions and dump them as `Type::Exception`, which is enabled by default. This is useful for debugging in production environments.
+The method provided is a simple ease of use function since the same effect can be achieved quite simply in php.
 
 .setting Dumper as the exception handler
 [source,php]
 ----
 \Inane\Dumper\Dumper::setExceptionHandler();
 
-// The same thing can be done usding
+// The same thing can be done using
 set_exception_handler(['Inane\Dumper\Dumper', 'dump']);
 ----
 

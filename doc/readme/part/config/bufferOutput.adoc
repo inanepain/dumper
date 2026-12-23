@@ -1,12 +1,12 @@
 = bufferOutput
 
-Write dumps last. Just before php terminates. Set to `false` to have dumps inserted as the occur at runtime.
+Write dumps last. Just before php terminates. Set to `false` to have dumps written as they occur at runtime.
 
 TIP: This is mostly useful when running console code.
 
-default: `true`
+default: `null`, which buffers for web requests and writes immediately in the console.
 
-.config: turn off buffered output to print dumps inline
+.config: control buffering
 [source,php]
 ----
 // Somewhere before using Dumper, or even after for a section of code and then turn buffer on again.

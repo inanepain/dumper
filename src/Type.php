@@ -9,7 +9,7 @@
  *
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author Philip Michael Raab<philip@cathedral.co.za>
  * @package inanepain\dumper
@@ -31,10 +31,11 @@ namespace Inane\Dumper;
  *
  * The Silence Attribute logs its progress using Dumper with dumps typed as `Type::Silence`. These are not allowed by default, not written to output.
  * To enable logging of a non-default type add it to `Dumper::$additionalTypes`. E.g.: `Dumper::$additionalTypes[] = Type::Silence;`
- * This enables the `Type::Silence` dumping which adds silence tests to the dump log.
- * To reset the allowed types simple set it to a blank array. e.g.: Dumper::$additionalTypes = [];
+ * This enables the `Type::Silence` dumping, which adds silence tests to the dump log.
+ * `Type::Exception` is enabled by default. To enable the other types, except `Type::Silence`, use `Dumper::enableExtraDumpTypes()`.
+ * To reset the allowed types to the default: Dumper::$additionalTypes = [Type::Exception];
  *
- * @version 0.16.0
+ * @version $Version$
  */
 enum Type {
     /**
@@ -46,7 +47,31 @@ enum Type {
      */
     case Silence;
     /**
+     * Triggered by an Exception, shown by default.
+     */
+    case Exception;
+    /**
      * TODO dump not shown by default
      */
     case Todo;
+    /**
+     * Note dump not shown by default
+     */
+    case Note;
+    /**
+     * Fix dump not shown by default
+     */
+    case Fix;
+    /**
+     * Hack dump not shown by default
+     */
+    case Hack;
+    /**
+     * A deprecation message, not shown by default.
+     */
+    case Deprecated;
+    /**
+     * A Warning message, not shown by default.
+     */
+    case Warning;
 }

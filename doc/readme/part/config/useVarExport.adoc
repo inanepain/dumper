@@ -4,9 +4,10 @@ By default Dumper uses its own variable parser to generate the output. Here you 
 
 default: `false`
 
-.config: set dumper to use var_export
+WARNING: Setting this property currently has no effect on `dump` or `assert`. Use the `useVarExport` dump option instead.
+
+.config: use var_export for a dump
 [source,php]
 ----
-// set value to true
-\Inane\Dumper\Dumper::$useVarExport = true;
+\Inane\Dumper\Dumper::dump($data, 'Data', ['useVarExport' => true]);
 ----

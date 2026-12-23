@@ -2,23 +2,19 @@
 
 Creating a custom global function as an alias to `\Inane\Dumper\Dumper::dump` method.
 
-TIP: *ext-runkit7* required to register global functions. Without it the function is stored in a variable instead.
+Aliases are stored as global variables holding the method. A name is skipped if a global variable with that name already exists or if it is not a valid variable name.
 
 .Creating a custom alias for Dumper
 [source,php]
 ----
 \Inane\Dumper\Dumper::dumper('kickIt', 'shErr');
 
-// you can now use your `kickIt` function the same as the `dump` method.
-kickIt($data, 'Data after...'); // <1>
-// what about `shErr`?
-shErr(!$data->error, $data, 'Data after...'); // <2>
-
-// without *ext-runkit7*. Note the $kickIt is a variable.
-$kickIt($data, 'Data after...');
+// use your `$kickIt` variable the same as the `dump` method.
+$kickIt($data, 'Data after...'); // <1>
+// and `$shErr` the same as `assert`.
 $shErr(!$data->error, $data, 'Data after...'); // <2>
 ----
 <1> The first parameter of the dumper method creates `dump` aliases akin to the `dd` function.
 <2> The second parameter sets the alias for `assert` akin to `da`.
 
-That's how easy it is to create a custom global shortcut function for Dumper.
+TIP: Inside a function, import the alias first: `global $kickIt;`.

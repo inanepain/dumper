@@ -174,6 +174,24 @@ final class DumperTest extends TestCase {
     }
 
     /**
+     * The extra depth for a Throwable applies to that dump only
+     *
+     * @return void
+     *
+     * @throws ExpectationFailedException
+     * @throws \JsonException
+     * @throws \ReflectionException
+     */
+    public function testThrowableDumpsRestoreTheParseDepth(): void {
+        $depth = Dumper::dumper()->parseDepth;
+
+        Dumper::dump(new PhpRuntimeException('first'));
+        Dumper::dump(new \Error('second'));
+
+        $this->assertSame($depth, Dumper::dumper()->parseDepth);
+    }
+
+    /**
      * Tests that assert only dumps when the expression is false
      *
      * @return void

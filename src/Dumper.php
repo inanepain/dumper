@@ -778,8 +778,10 @@ DUMPER_HTML;
      * @throws \ReflectionException
      */
     public static function dump(mixed $data = null, ?string $label = null, array|Options|OptionsInterface $options = []): self {
+        $originalDepth = null;
+
         try {
-            self::dumper();
+            $originalDepth = self::dumper()->parseDepth;
 
             $type = Type::Dump;
             $parseDepthExtra = 0;
@@ -793,7 +795,7 @@ DUMPER_HTML;
                 'open'         => false,
                 'useVarExport' => false,
                 'type'         => $type,
-                'parseDepth'   => self::dumper()->parseDepth + $parseDepthExtra,
+                'parseDepth'   => $originalDepth + $parseDepthExtra,
             ]);
             $params->modify($options);
             $params->lock();
@@ -827,6 +829,10 @@ DUMPER_HTML;
             self::dumper()
                 ->addDump($e)
             ;
+        } finally {
+            if ($originalDepth !== null) {
+                self::dumper()->parseDepth = $originalDepth;
+            }
         }
 
         return self::dumper();

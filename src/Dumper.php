@@ -781,12 +781,19 @@ DUMPER_HTML;
         try {
             self::dumper();
 
-            $type = $data instanceof \Exception ? Type::Exception : Type::Dump;
+            $type = Type::Dump;
+            $parseDepthExtra = 0;
+            if ($data instanceof \Throwable) {
+                $type = Type::Exception;
+                $parseDepthExtra = 2;
+            }
+
+//            $type = $data instanceof \Throwable ? Type::Exception : Type::Dump;
             $params = new Options([
                 'open'         => false,
                 'useVarExport' => false,
                 'type'         => $type,
-                'parseDepth'   => self::dumper()->parseDepth,
+                'parseDepth'   => self::dumper()->parseDepth + $parseDepthExtra,
             ]);
             $params->modify($options);
             $params->lock();

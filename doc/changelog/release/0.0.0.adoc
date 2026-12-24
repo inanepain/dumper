@@ -2,3 +2,5 @@
 :revnumber: 1.19.0
 :revdate: 2027-xx-xx
 :revremark: -dev
+
+* *fix*: Error check on dump object.

@@ -12,7 +12,7 @@ The `dump` method is the default method and logs what it is given. Where as the 
 ----
 <1> Logs if error is *true*
 
-`Dumper::dump` also accepts exceptions, which are dumped as `Type::Exception` and labelled `EXCEPTION:`.
+`Dumper::dump` also accepts exceptions and errors (any `\Throwable`), which are dumped as `Type::Exception` and labelled `EXCEPTION:`.
 
 == Ease of use
 
@@ -36,7 +36,7 @@ Every dump has a `\Inane\Dumper\Type`. Normal dumps (`Type::Dump`) are always co
 |===
 |Type |Method |Enabled by default
 |`Type::Dump` |`Dumper::dump` |always
-|`Type::Exception` |`Dumper::dump` with an `\Exception` |yes
+|`Type::Exception` |`Dumper::dump` with a `\Throwable` |yes
 |`Type::Todo` |`Dumper::todo` |no
 |`Type::Note` |`Dumper::note` |no
 |`Type::Fix` |`Dumper::fix` |no
@@ -73,5 +73,5 @@ The third parameter of `dump` and `assert` accepts an array or `Options` object.
 |`open` |`false` |Create the dump expanded (HTML only).
 |`useVarExport` |`false` |Use `var_export` to generate the dump.
 |`type` |`Type::Dump` |The type of the dump.
-|`parseDepth` |`ObjectParser::$depth` |How deep objects are parsed. The value is kept for later dumps.
+|`parseDepth` |`ObjectParser::$depth` |How deep objects are parsed. It applies to this dump only. The default is two levels deeper for a `\Throwable`.
 |===

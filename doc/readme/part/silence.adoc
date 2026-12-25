@@ -71,14 +71,14 @@ function doSecond(): void {
 
 doFirst(); // <1>
 // hello
-// doFirst, two
+// doFirst, one
 
 doSecond(); // <2>
 // hello
-// doSecond, one
+// doSecond, two
 ----
 <1> Now we have the `echo` and the value from the first `dd` request. Silence toggled *false* to *true* after *1* request so the second `dd` request was ignored.
-<2> This is the reverse of the first. Here only the first `dd` request is shown.
+<2> This is the reverse of the first. Here only the second `dd` request is shown.
 
 == Advanced: Logging Silence checks
 
@@ -118,4 +118,4 @@ doThis(); // <4>
 <1> set custom label to appear in Dumper panel.
 <2> set custom colour for log entry in Dumper panel.
 <3> this will not be show due to Silence
-<4> a purple entry labelled *Do Test This* will be added every time this function is called
+<4> an entry with the label *Do Test This* in purple is added every time this function is called, provided `Type::Silence` is enabled

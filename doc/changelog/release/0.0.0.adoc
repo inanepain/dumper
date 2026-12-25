@@ -3,4 +3,5 @@
 :revdate: 2027-xx-xx
 :revremark: -dev
 
-* *fix*: Error check on dump object.
+* *fix*: `Error` and other `Throwable` objects are dumped as `Type::Exception`, parsed two levels deeper.
+* *fix*: the parse depth is restored after each dump.

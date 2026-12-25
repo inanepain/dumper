@@ -54,7 +54,7 @@ The `dump` method is the default method and logs what it is given. Where as the 
 ----
 <1> Logs if error is *true*
 
-`Dumper::dump` also accepts exceptions, which are dumped as `Type::Exception` and labelled `EXCEPTION:`.
+`Dumper::dump` also accepts exceptions and errors (any `\Throwable`), which are dumped as `Type::Exception` and labelled `EXCEPTION:`.
 
 == Ease of use
 
@@ -78,7 +78,7 @@ Every dump has a `\Inane\Dumper\Type`. Normal dumps (`Type::Dump`) are always co
 |===
 |Type |Method |Enabled by default
 |`Type::Dump` |`Dumper::dump` |always
-|`Type::Exception` |`Dumper::dump` with an `\Exception` |yes
+|`Type::Exception` |`Dumper::dump` with a `\Throwable` |yes
 |`Type::Todo` |`Dumper::todo` |no
 |`Type::Note` |`Dumper::note` |no
 |`Type::Fix` |`Dumper::fix` |no
@@ -115,7 +115,7 @@ The third parameter of `dump` and `assert` accepts an array or `Options` object.
 |`open` |`false` |Create the dump expanded (HTML only).
 |`useVarExport` |`false` |Use `var_export` to generate the dump.
 |`type` |`Type::Dump` |The type of the dump.
-|`parseDepth` |`ObjectParser::$depth` |How deep objects are parsed. The value is kept for later dumps.
+|`parseDepth` |`ObjectParser::$depth` |How deep objects are parsed. It applies to this dump only. The default is two levels deeper for a `\Throwable`.
 |===
 
 :leveloffset!:
@@ -459,14 +459,14 @@ function doSecond(): void {
 
 doFirst(); // <1>
 // hello
-// doFirst, two
+// doFirst, one
 
 doSecond(); // <2>
 // hello
-// doSecond, one
+// doSecond, two
 ----
 <1> Now we have the `echo` and the value from the first `dd` request. Silence toggled *false* to *true* after *1* request so the second `dd` request was ignored.
-<2> This is the reverse of the first. Here only the first `dd` request is shown.
+<2> This is the reverse of the first. Here only the second `dd` request is shown.
 
 == Advanced: Logging Silence checks
 
@@ -506,7 +506,7 @@ doThis(); // <4>
 <1> set custom label to appear in Dumper panel.
 <2> set custom colour for log entry in Dumper panel.
 <3> this will not be show due to Silence
-<4> a purple entry labelled *Do Test This* will be added every time this function is called
+<4> an entry with the label *Do Test This* in purple is added every time this function is called, provided `Type::Silence` is enabled
 
 :leveloffset!:
 

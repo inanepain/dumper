@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <defs>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.7" fill="#f4f4f4"/>
+    </pattern>
+    <linearGradient id="four" x1="20" y1="10" x2="60" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7ec8ff"/>
+      <stop offset="1" stop-color="#5b4dff"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 22 C28 8 52 8 62 20 C70 30 68 36 60 40 C70 48 66 64 50 70 C34 76 16 64 14 48 C12 36 10 30 18 22 Z" fill="url(#dots)"/>
+  <path d="M58 8 H72 L70 22 L62 24 L58 16 Z" fill="#d946ef" stroke="#f0abfc" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M34 14 V40 H18 L40 66 H52 L30 40 H48 V14 Z" fill="none" stroke="url(#four)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <g stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" fill="none">
+    <circle cx="16" cy="58" r="7"/>
+    <path d="M16 51 V48 M16 68 V65 M9 58 H6 M26 58 H23 M11 53 L9 51 M23 65 L21 63 M21 53 L23 51 M11 65 L9 63"/>
+  </g>
+  <g stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <ellipse cx="64" cy="58" rx="7" ry="5"/>
+    <path d="M60 56 H68"/>
+    <circle cx="61.5" cy="55" r="0.8" fill="#60a5fa" stroke="none"/>
+    <circle cx="66.5" cy="55" r="0.8" fill="#60a5fa" stroke="none"/>
+    <path d="M64 53 V49"/>
+    <path d="M61 61 L59 66 M67 61 L69 66"/>
+    <path d="M57 58 L52 56 M71 58 L76 56"/>
+  </g>
+</svg>
